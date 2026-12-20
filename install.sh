@@ -25,7 +25,7 @@ DATA_DIR=/var/lib/rubka
 UNIT=/etc/systemd/system/rubka.service
 LISTEN=127.0.0.1:9000
 
-DOMAIN="" EMAIL="" ADMIN="admin" ALLOW="" NO_DOMAIN=0 TERM_USER="" VERSION="" LOCAL_BIN="" YES=0 MODE=install PURGE=0
+DOMAIN="" EMAIL="" ADMIN="admin" ALLOW="" NO_DOMAIN=0 TERM_USER="" RUBKA_VERSION="" LOCAL_BIN="" YES=0 MODE=install PURGE=0
 
 # ---------- output ----------
 if [[ -t 1 ]]; then
@@ -64,7 +64,7 @@ while [[ $# -gt 0 ]]; do
     --allow) ALLOW=$2; shift 2 ;;
     --no-domain) NO_DOMAIN=1; shift ;;
     --terminal-user) TERM_USER=$2; shift 2 ;;
-    --version) VERSION=$2; shift 2 ;;
+    --version) RUBKA_VERSION=$2; shift 2 ;;
     --binary) LOCAL_BIN=$2; shift 2 ;;
     --yes|-y) YES=1; shift ;;
     --update) MODE=update; shift ;;
@@ -98,7 +98,6 @@ case $(uname -m) in
   aarch64|arm64) ARCH=arm64 ;;
   *) die "unsupported CPU architecture: $(uname -m)" ;;
 esac
-. /etc/os-release 2>/dev/null || true
 if command -v apt-get >/dev/null; then PM=apt
 elif command -v dnf >/dev/null; then PM=dnf
 else PM=""; fi
@@ -114,7 +113,7 @@ pkg_install() {
 
 # ---------- download ----------
 fetch_release() {
-  local tag=$VERSION tmp asset want got json
+  local tag=$RUBKA_VERSION tmp asset want got json
   if [[ -n $LOCAL_BIN ]]; then
     install -m 0755 "$LOCAL_BIN" "$BIN.new"; mv -f "$BIN.new" "$BIN"
     ok "installed local binary $LOCAL_BIN"; return
@@ -142,7 +141,7 @@ fetch_release() {
 if [[ $MODE == update ]]; then
   [[ -x $BIN ]] || die "rubka is not installed"
   step "Updating rubka"
-  if [[ -n $LOCAL_BIN || -n $VERSION ]]; then
+  if [[ -n $LOCAL_BIN || -n $RUBKA_VERSION ]]; then
     fetch_release
     systemctl restart rubka
   else
