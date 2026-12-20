@@ -329,3 +329,7 @@ body.touch .hints { display: none; }
 }
 .tree .toolbar, .toolbar.pathbar { flex-wrap: nowrap; }
 .tree .crumbs { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+@media (max-width: 860px) {
+  .card-b > .row .btn .lbl { display: none; }
+  .flow .node { min-width: 130px; }
+}

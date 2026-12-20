@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - run: go vet ./...
+      - run: go test ./...
+      - run: CGO_ENABLED=0 go build -o /tmp/rubka ./cmd/rubka
+      - name: shellcheck install.sh
+        run: shellcheck -S warning install.sh
+      - name: JS syntax
+        run: for f in web/static/js/*.js web/static/js/pages/*.js; do node --check "$f"; done
