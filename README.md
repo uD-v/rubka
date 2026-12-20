@@ -142,11 +142,7 @@ make build   # dist/rubka
 
 Most features need root and a systemd host. A throwaway VM works well for that.
 
-To publish a release, push a tag. GitHub Actions builds `linux/amd64` and `linux/arm64`, writes `checksums.txt` and attaches them to the release that `install.sh` and `rubka update` download from.
-
-```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
+Every push to `main` publishes the next patch release (v0.1.1, v0.1.2, and so on). GitHub Actions builds `linux/amd64` and `linux/arm64`, writes `checksums.txt` and attaches them to the release that `install.sh` and `rubka update` download from. Commits that only change Markdown or `docs/` are skipped, and so is a commit with `[skip release]` in its message. To move to a new minor or major version, push that tag yourself, for example `v0.2.0`; later pushes continue from it.
 
 ## Credits
 

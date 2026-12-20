@@ -1,32 +1,83 @@
 name: release
 
-# Push a tag like v0.1.0 to build binaries and publish a GitHub release.
+# Every push to main publishes a new patch release (v0.1.0 → v0.1.1 → …)
+# with linux/amd64 and linux/arm64 binaries. Changes that only touch docs
+# are skipped, and so is any commit whose message contains [skip release].
+#
+# Pushing a tag like v0.2.0 by hand publishes exactly that version, which is
+# how to bump the minor or major number. Later pushes continue from it.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
+    if: "!contains(github.event.head_commit.message, '[skip release]')"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            # skip if this exact commit is already released
+            if git tag --points-at HEAD | grep -q '^v'; then
+              echo "HEAD is already tagged: $(git tag --points-at HEAD | tr '\n' ' ')"
+              echo "skip=1" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            LAST=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+            LAST=${LAST:-v0.0.0}
+            IFS=. read -r MAJ MIN PAT <<< "${LAST#v}"
+            PAT=${PAT%%[!0-9]*}
+            TAG="v${MAJ}.${MIN}.$((PAT + 1))"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Releasing $TAG"
 
       - uses: actions/setup-go@v5
+        if: steps.v.outputs.skip != '1'
         with:
           go-version-file: go.mod
 
       - name: Test
+        if: steps.v.outputs.skip != '1'
         run: |
           go vet ./...
           go test ./...
 
       - name: Build
+        if: steps.v.outputs.skip != '1'
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
           mkdir -p dist
           for ARCH in amd64 arm64; do
             out="dist/rubka_linux_${ARCH}"
@@ -41,9 +92,12 @@ jobs:
           cat dist/checksums.txt
 
       - name: Publish
+        if: steps.v.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          # creates the tag on this commit when it does not exist yet
+          gh release create "$TAG" \
             dist/rubka_linux_amd64.tar.gz dist/rubka_linux_arm64.tar.gz dist/install.sh dist/checksums.txt \
-            --title "$GITHUB_REF_NAME" --generate-notes
+            --target "$GITHUB_SHA" --title "$TAG" --generate-notes
