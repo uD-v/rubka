@@ -2,7 +2,8 @@ name: release
 
 # Every push to main publishes a new patch release (v0.1.0 → v0.1.1 → …)
 # with linux/amd64 and linux/arm64 binaries. Changes that only touch docs
-# are skipped, and so is any commit whose message contains [skip release].
+# are skipped, and so is any commit whose message contains the marker
+# [skip release].
 #
 # Pushing a tag like v0.2.0 by hand publishes exactly that version, which is
 # how to bump the minor or major number. Later pushes continue from it.
