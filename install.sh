@@ -310,6 +310,12 @@ EOF
   step "Getting a TLS certificate"
   cb=(certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --redirect --keep-until-expiring)
   if [[ -n $EMAIL ]]; then cb+=(-m "$EMAIL"); else cb+=(--register-unsafely-without-email); fi
+  # another certbot (e.g. certbot.timer renewing) holds the lock: wait for it
+  for _ in $(seq 1 30); do
+    pgrep -x certbot >/dev/null || break
+    printf '  %s…%s waiting for another certbot run to finish\n' "$D" "$N"
+    sleep 5
+  done
   if "${cb[@]}" >/tmp/rubka-certbot.log 2>&1; then
     ok "https://$DOMAIN (auto-renews via certbot.timer)"
     URL="https://$DOMAIN"
