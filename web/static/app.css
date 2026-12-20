@@ -61,7 +61,7 @@ svg.i.lg { width: 18px; height: 18px; } svg.i.xl { width: 22px; height: 22px; }
 .credit .mu::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .credit a:hover { color: var(--text-muted); }
 
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .topbar { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--border); min-height: 73px; }
 .topbar .t { min-width: 0; }
 .topbar .crumb { font-size: 12px; color: var(--text-dim); }
