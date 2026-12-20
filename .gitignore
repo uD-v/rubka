@@ -1,0 +1,14 @@
+# build output
+/dist/
+/rubka
+*.test
+*.out
+
+# local runtime data when testing
+/tmp/
+*.local.json
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
