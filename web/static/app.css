@@ -333,3 +333,6 @@ body.touch .hints { display: none; }
   .card-b > .row .btn .lbl { display: none; }
   .flow .node { min-width: 130px; }
 }
+/* cards clip their content (overflow: hidden), which lets flexbox shrink them
+   below their height; keep normal pages at natural height so .content scrolls */
+.content:not(.fill) > * { flex-shrink: 0; }
